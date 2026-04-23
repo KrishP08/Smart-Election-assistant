@@ -1,6 +1,7 @@
 "use client"
 
 import { useElection } from "@/lib/election-context"
+import { LanguageSwitcher } from "@/components/assistant/language-switcher"
 import { Vote } from "lucide-react"
 
 export function SiteHeader() {
@@ -26,14 +27,17 @@ export function SiteHeader() {
             </div>
           </div>
         </button>
-        <a
-          href="https://voters.eci.gov.in"
-          target="_blank"
-          rel="noreferrer noopener"
-          className="hidden text-xs font-medium text-muted-foreground underline-offset-4 hover:text-foreground hover:underline sm:inline"
-        >
-          voters.eci.gov.in
-        </a>
+        <div className="flex items-center gap-2">
+          <a
+            href="https://voters.eci.gov.in"
+            target="_blank"
+            rel="noreferrer noopener"
+            className="hidden text-xs font-medium text-muted-foreground underline-offset-4 hover:text-foreground hover:underline sm:inline"
+          >
+            voters.eci.gov.in
+          </a>
+          <LanguageSwitcher />
+        </div>
       </div>
     </header>
   )

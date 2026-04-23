@@ -4,6 +4,9 @@ import { Button } from "@/components/ui/button"
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs"
 import { useElection } from "@/lib/election-context"
+import { PollingBoothMap } from "@/components/assistant/polling-booth-map"
+import { VoterEducationVideos } from "@/components/assistant/voter-education-videos"
+import { GoogleServicesBadge } from "@/components/assistant/google-services-badge"
 import {
   MapPin,
   IdCard,
@@ -14,6 +17,7 @@ import {
   Fingerprint,
   Phone,
   RotateCcw,
+  PlayCircle,
 } from "lucide-react"
 
 const validIds = [
@@ -92,7 +96,7 @@ export function VoterDashboard() {
       </div>
 
       <Tabs defaultValue="process" className="w-full">
-        <TabsList className="grid w-full grid-cols-3">
+        <TabsList className="grid w-full grid-cols-2 sm:grid-cols-4">
           <TabsTrigger value="process">
             <Vote className="mr-2 hidden h-4 w-4 sm:inline" aria-hidden="true" />
             Voting process
@@ -103,7 +107,11 @@ export function VoterDashboard() {
           </TabsTrigger>
           <TabsTrigger value="booth">
             <MapPin className="mr-2 hidden h-4 w-4 sm:inline" aria-hidden="true" />
-            Find your booth
+            Find booth
+          </TabsTrigger>
+          <TabsTrigger value="learn">
+            <PlayCircle className="mr-2 hidden h-4 w-4 sm:inline" aria-hidden="true" />
+            Learn
           </TabsTrigger>
         </TabsList>
 
@@ -208,11 +216,14 @@ export function VoterDashboard() {
                 Find your polling station
               </CardTitle>
             </CardHeader>
-            <CardContent className="space-y-4">
+            <CardContent className="space-y-5">
               <p className="text-sm leading-relaxed text-muted-foreground">
-                Use the Election Commission&apos;s official tools to look up your polling booth,
-                Part number, and Serial number using your EPIC number or personal details.
+                Search nearby polling stations on Google Maps, then verify your official booth,
+                Part number, and Serial number on the ECI portal.
               </p>
+
+              <PollingBoothMap />
+
               <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
                 <Button asChild className="h-11 justify-between">
                   <a
@@ -249,6 +260,22 @@ export function VoterDashboard() {
               </div>
             </CardContent>
           </Card>
+        </TabsContent>
+
+        <TabsContent value="learn" className="mt-6 space-y-5">
+          <Card>
+            <CardHeader>
+              <CardTitle className="flex items-center gap-2 font-serif text-2xl">
+                <PlayCircle className="h-5 w-5 text-primary" aria-hidden="true" />
+                Learn how voting works
+              </CardTitle>
+            </CardHeader>
+            <CardContent>
+              <VoterEducationVideos />
+            </CardContent>
+          </Card>
+
+          <GoogleServicesBadge />
         </TabsContent>
       </Tabs>
 

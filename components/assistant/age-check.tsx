@@ -6,6 +6,7 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/com
 import { Field, FieldLabel, FieldDescription, FieldError, FieldGroup } from "@/components/ui/field"
 import { Input } from "@/components/ui/input"
 import { useElection } from "@/lib/election-context"
+import { computeAgeFromDob, validateAgeInput } from "@/lib/eligibility"
 import { Calendar, ArrowLeft } from "lucide-react"
 
 export function AgeCheck() {
@@ -14,17 +15,6 @@ export function AgeCheck() {
   const [directAge, setDirectAge] = useState("")
   const [error, setError] = useState<string | null>(null)
 
-  function computeAgeFromDob(value: string): number | null {
-    if (!value) return null
-    const birth = new Date(value)
-    if (Number.isNaN(birth.getTime())) return null
-    const today = new Date()
-    let age = today.getFullYear() - birth.getFullYear()
-    const m = today.getMonth() - birth.getMonth()
-    if (m < 0 || (m === 0 && today.getDate() < birth.getDate())) age--
-    return age
-  }
-
   function handleSubmit(e: React.FormEvent) {
     e.preventDefault()
     setError(null)
@@ -32,17 +22,21 @@ export function AgeCheck() {
     let age: number | null = null
     if (dob) {
       age = computeAgeFromDob(dob)
-      if (age === null || age < 0 || age > 130) {
+      if (age === null) {
         setError("Please enter a valid date of birth.")
         return
       }
-    } else if (directAge) {
-      const n = Number(directAge)
-      if (!Number.isFinite(n) || n < 0 || n > 130) {
-        setError("Please enter a valid age between 0 and 130.")
+    } else if (directAge !== "") {
+      const result = validateAgeInput(directAge)
+      if (!result.ok) {
+        setError(
+          result.reason === "not-a-number"
+            ? "Please enter a numeric age."
+            : "Please enter an age between 0 and 130.",
+        )
         return
       }
-      age = Math.floor(n)
+      age = result.age
     } else {
       setError("Please enter your date of birth or your age.")
       return
@@ -74,7 +68,7 @@ export function AgeCheck() {
           </CardDescription>
         </CardHeader>
         <CardContent>
-          <form onSubmit={handleSubmit} noValidate>
+          <form onSubmit={handleSubmit} noValidate aria-describedby={error ? "age-error" : undefined}>
             <FieldGroup>
               <Field>
                 <FieldLabel htmlFor="dob">Date of birth</FieldLabel>
@@ -115,7 +109,7 @@ export function AgeCheck() {
                 />
               </Field>
 
-              {error ? <FieldError>{error}</FieldError> : null}
+              {error ? <FieldError id="age-error">{error}</FieldError> : null}
 
               <Button type="submit" className="mt-2 h-11">
                 Continue
