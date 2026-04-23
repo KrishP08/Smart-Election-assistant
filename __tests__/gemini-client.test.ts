@@ -3,6 +3,7 @@ import {
   buildGeminiUrl,
   callGemini,
   extractReplyText,
+  mapUpstreamError,
   toGeminiContents,
   GEMINI_MODEL,
 } from "@/lib/gemini-client"
@@ -73,6 +74,36 @@ describe("extractReplyText", () => {
   })
 })
 
+describe("mapUpstreamError", () => {
+  it("returns 429 with a rate-limit hint for 429 upstream", () => {
+    const m = mapUpstreamError(429)
+    expect(m.status).toBe(429)
+    expect(m.error.toLowerCase()).toContain("too many requests")
+  })
+
+  it("flags auth errors (401/403) as a misconfiguration", () => {
+    expect(mapUpstreamError(401).error.toLowerCase()).toContain("misconfigured")
+    expect(mapUpstreamError(403).error.toLowerCase()).toContain("misconfigured")
+  })
+
+  it("maps upstream 5xx to a 502 with a temporary-unavailable hint", () => {
+    const m = mapUpstreamError(503)
+    expect(m.status).toBe(502)
+    expect(m.error.toLowerCase()).toContain("temporarily unavailable")
+  })
+
+  it("detects safety blocks from a 400 response body", () => {
+    const m = mapUpstreamError(400, "request blocked by safety filters")
+    expect(m.status).toBe(400)
+    expect(m.error.toLowerCase()).toContain("safety filters")
+  })
+
+  it("defaults unknown statuses to a 502 fallback", () => {
+    const m = mapUpstreamError(418)
+    expect(m.status).toBe(502)
+  })
+})
+
 describe("callGemini", () => {
   const validMessages = [{ role: "user" as const, content: "How do I register to vote?" }]
 
@@ -121,9 +152,21 @@ describe("callGemini", () => {
     expect(result.ok).toBe(true)
   })
 
-  it("surfaces a 502 when Gemini responds non-2xx", async () => {
+  it("surfaces a 429 with a rate-limit message when Gemini returns 429", async () => {
     const fetchMock = vi.fn(async () =>
       new Response("rate limited", { status: 429 }),
+    )
+    const result = await callGemini(validMessages, "k", fetchMock as unknown as typeof fetch)
+    expect(result.ok).toBe(false)
+    if (!result.ok) {
+      expect(result.status).toBe(429)
+      expect(result.error.toLowerCase()).toContain("too many requests")
+    }
+  })
+
+  it("surfaces a 502 when Gemini returns a 5xx", async () => {
+    const fetchMock = vi.fn(async () =>
+      new Response("internal", { status: 503 }),
     )
     const result = await callGemini(validMessages, "k", fetchMock as unknown as typeof fetch)
     expect(result.ok).toBe(false)

@@ -35,7 +35,56 @@ RULES:
 5. Use plain, friendly language. Avoid jargon. If you must use a form name or abbreviation, explain it.
 6. Never fabricate URLs, helpline numbers, or legal provisions. The official voter helpline is 1950. When in doubt, recommend 1950 or voters.eci.gov.in.`
 
-export const GEMINI_MODEL = "gemini-2.0-flash"
+/**
+ * Default Gemini model.
+ *
+ * We use `gemini-1.5-flash` rather than `gemini-2.0-flash` because the 1.5 line
+ * has a stable free tier available to every Google AI Studio API key
+ * (15 RPM / 1,500 RPD), while 2.0 requires the project to be explicitly
+ * opted into the newer tier and returns 429 with `limit: 0` otherwise.
+ */
+export const GEMINI_MODEL = "gemini-1.5-flash"
+
+/**
+ * Map an upstream Gemini HTTP status to a user-visible error message and the
+ * status we surface to the client. Quota / rate-limit errors are returned as
+ * 429 so the UI can show a distinct message.
+ */
+export function mapUpstreamError(
+  status: number,
+  upstreamBody?: string,
+): { status: number; error: string } {
+  if (status === 429) {
+    return {
+      status: 429,
+      error:
+        "The assistant is receiving too many requests right now. Please wait a minute and try again.",
+    }
+  }
+  if (status === 401 || status === 403) {
+    return {
+      status: 502,
+      error:
+        "The assistant is misconfigured (authentication failed). Please contact the site admin.",
+    }
+  }
+  if (status >= 500) {
+    return {
+      status: 502,
+      error: "Gemini is temporarily unavailable. Please try again in a moment.",
+    }
+  }
+  if (status === 400 && upstreamBody && /safety|blocked/i.test(upstreamBody)) {
+    return {
+      status: 400,
+      error: "That request was blocked by safety filters. Please rephrase and try again.",
+    }
+  }
+  return {
+    status: 502,
+    error: "The assistant is temporarily unavailable. Please try again.",
+  }
+}
 
 export function buildGeminiUrl(model: string, apiKey: string): string {
   if (!model) throw new Error("buildGeminiUrl: model is required")
@@ -106,11 +155,16 @@ export async function callGemini(
     })
 
     if (!res.ok) {
-      return {
-        ok: false,
-        status: 502,
-        error: "The assistant is temporarily unavailable. Please try again.",
+      let upstreamBody = ""
+      try {
+        upstreamBody = await res.text()
+      } catch {
+        upstreamBody = ""
       }
+      // Keep a structured log for server-side debugging — status + first 500 chars.
+      console.error("[v0] Gemini API error:", res.status, upstreamBody.slice(0, 500))
+      const mapped = mapUpstreamError(res.status, upstreamBody)
+      return { ok: false, ...mapped }
     }
 
     const json = (await res.json()) as unknown
