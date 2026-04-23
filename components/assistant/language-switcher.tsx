@@ -83,7 +83,7 @@ export function LanguageSwitcher() {
       <Script
         id="google-translate-loader"
         src="https://translate.google.com/translate_a/element.js?cb=googleTranslateElementInit"
-        strategy="afterInteractive"
+        strategy="lazyOnload"
       />
       <div id={HIDDEN_MOUNT_ID} aria-hidden="true" className="sr-only" />
 

@@ -1,15 +1,26 @@
 "use client"
 
+import dynamic from "next/dynamic"
 import { ElectionProvider, useElection } from "@/lib/election-context"
+import { ECI_LINKS, VOTER_HELPLINE } from "@/lib/constants"
 import { WelcomeScreen } from "./welcome-screen"
 import { AgeCheck } from "./age-check"
 import { NotEligible } from "./not-eligible"
 import { RegistrationCheck } from "./registration-check"
 import { RegistrationGuide } from "./registration-guide"
 import { VoterDashboard } from "./voter-dashboard"
-import { Chatbot } from "./chatbot"
 import { SiteHeader } from "./site-header"
 import { ProgressIndicator } from "./progress-indicator"
+
+/**
+ * The chatbot is the heaviest client-side component (modal, streaming client,
+ * suggestion chips). We defer its JS until after the critical path renders so
+ * the welcome screen ships the smallest possible bundle.
+ */
+const Chatbot = dynamic(
+  () => import("./chatbot").then((m) => ({ default: m.Chatbot })),
+  { ssr: false, loading: () => null },
+)
 
 function Flow() {
   const { user } = useElection()
@@ -40,7 +51,7 @@ function SiteFooter() {
           MatdaanMitra is an informational tool and not an official ECI product. Always verify
           details at{" "}
           <a
-            href="https://www.eci.gov.in"
+            href={ECI_LINKS.eciHome}
             target="_blank"
             rel="noreferrer noopener"
             className="font-medium text-foreground underline-offset-4 hover:underline"
@@ -49,12 +60,13 @@ function SiteFooter() {
           </a>
           .
         </div>
-        <div>Voter helpline: 1950</div>
+        <div>Voter helpline: {VOTER_HELPLINE}</div>
       </div>
     </footer>
   )
 }
 
+/** Top-level assistant shell. Wraps the flow in the ElectionProvider. */
 export function AssistantFlow() {
   return (
     <ElectionProvider>

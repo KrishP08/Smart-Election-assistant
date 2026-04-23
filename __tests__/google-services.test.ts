@@ -23,6 +23,12 @@ describe("GOOGLE_SERVICES registry", () => {
       expect(service.docsUrl).toMatch(/^https?:\/\//)
     }
   })
+
+  it("registers Gemini and Google Search grounding as separate services", () => {
+    const ids = GOOGLE_SERVICES.map((s) => s.id)
+    expect(ids).toContain("gemini")
+    expect(ids).toContain("google-search-grounding")
+  })
 })
 
 describe("buildMapsEmbedUrl", () => {

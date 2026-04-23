@@ -1,14 +1,17 @@
 "use client"
 
-import { useEffect, useRef, useState } from "react"
+import { memo, useEffect, useRef, useState } from "react"
 import { Button } from "@/components/ui/button"
 import { Spinner } from "@/components/ui/spinner"
 import { MessageCircle, Send, X, Sparkles } from "lucide-react"
 import { cn } from "@/lib/utils"
 
+type Source = { url: string; title: string }
+
 type Message = {
   role: "user" | "assistant"
   content: string
+  sources?: Source[]
 }
 
 const SUGGESTED = [
@@ -63,11 +66,18 @@ export function Chatbot() {
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ messages: next }),
       })
-      const data = (await res.json()) as { reply?: string; error?: string }
+      const data = (await res.json()) as {
+        reply?: string
+        sources?: Source[]
+        error?: string
+      }
       if (!res.ok || !data.reply) {
         throw new Error(data.error ?? "Failed to get a response.")
       }
-      setMessages((prev) => [...prev, { role: "assistant", content: data.reply! }])
+      setMessages((prev) => [
+        ...prev,
+        { role: "assistant", content: data.reply!, sources: data.sources ?? [] },
+      ])
     } catch (err) {
       const msg = err instanceof Error ? err.message : "Something went wrong."
       setError(msg)
@@ -214,10 +224,15 @@ export function Chatbot() {
   )
 }
 
-function MessageBubble({ message }: { message: Message }) {
+/**
+ * Memoised to avoid re-rendering every prior bubble on each streamed token
+ * and each input-text keystroke — keeps the list fast as the conversation grows.
+ */
+const MessageBubble = memo(function MessageBubble({ message }: { message: Message }) {
   const isUser = message.role === "user"
+  const sources = !isUser && message.sources ? message.sources : []
   return (
-    <div className={cn("flex", isUser ? "justify-end" : "justify-start")}>
+    <div className={cn("flex flex-col", isUser ? "items-end" : "items-start")}>
       <div
         className={cn(
           "max-w-[85%] whitespace-pre-wrap rounded-2xl px-3.5 py-2.5 text-sm leading-relaxed shadow-sm",
@@ -228,6 +243,28 @@ function MessageBubble({ message }: { message: Message }) {
       >
         {message.content}
       </div>
+      {sources.length > 0 ? (
+        <div className="mt-1.5 max-w-[85%] space-y-1 rounded-lg border border-border bg-card/50 px-3 py-2">
+          <div className="text-[10px] font-semibold uppercase tracking-wider text-muted-foreground">
+            Sources (Google Search)
+          </div>
+          <ul className="space-y-0.5">
+            {sources.slice(0, 4).map((s, idx) => (
+              <li key={`${s.url}-${idx}`} className="truncate text-xs">
+                <a
+                  href={s.url}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="text-primary underline-offset-2 hover:underline"
+                  title={s.title}
+                >
+                  {idx + 1}. {s.title}
+                </a>
+              </li>
+            ))}
+          </ul>
+        </div>
+      ) : null}
     </div>
   )
-}
+})

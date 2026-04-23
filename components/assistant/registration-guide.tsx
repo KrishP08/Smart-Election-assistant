@@ -3,6 +3,7 @@
 import { Button } from "@/components/ui/button"
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
 import { useElection } from "@/lib/election-context"
+import { ECI_LINKS } from "@/lib/constants"
 import {
   ArrowLeft,
   ExternalLink,
@@ -29,7 +30,7 @@ const steps = [
       <>
         Go to{" "}
         <a
-          href="https://voters.eci.gov.in"
+          href={ECI_LINKS.votersPortal}
           target="_blank"
           rel="noreferrer noopener"
           className="font-medium text-primary underline-offset-4 hover:underline"
@@ -134,11 +135,7 @@ export function RegistrationGuide() {
 
       <div className="mt-8 flex flex-col gap-3 sm:flex-row">
         <Button asChild size="lg" className="h-12">
-          <a
-            href="https://voters.eci.gov.in"
-            target="_blank"
-            rel="noreferrer noopener"
-          >
+          <a href={ECI_LINKS.votersPortal} target="_blank" rel="noreferrer noopener">
             Open Voter Services Portal
             <ExternalLink className="ml-1 h-4 w-4" />
           </a>

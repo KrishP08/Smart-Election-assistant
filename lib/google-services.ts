@@ -13,6 +13,7 @@
 
 export type GoogleServiceId =
   | "gemini"
+  | "google-search-grounding"
   | "google-fonts"
   | "google-maps-embed"
   | "youtube-embed"
@@ -28,10 +29,17 @@ export type GoogleService = {
 export const GOOGLE_SERVICES: readonly GoogleService[] = [
   {
     id: "gemini",
-    name: "Google Gemini API",
+    name: "Google Gemini 2.5 Flash",
     description:
-      "Powers the conversational assistant via the Gemini 2.0 Flash model on the Generative Language API.",
+      "Powers the MatdaanMitra assistant. Called directly through the official @google/generative-ai SDK against the Generative Language API.",
     docsUrl: "https://ai.google.dev/gemini-api/docs",
+  },
+  {
+    id: "google-search-grounding",
+    name: "Google Search Grounding",
+    description:
+      "Gemini's built-in google_search tool verifies time-sensitive answers against live web results and returns citation URLs.",
+    docsUrl: "https://ai.google.dev/gemini-api/docs/grounding",
   },
   {
     id: "google-fonts",

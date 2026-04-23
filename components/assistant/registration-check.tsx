@@ -3,6 +3,7 @@
 import { Button } from "@/components/ui/button"
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
 import { useElection } from "@/lib/election-context"
+import { ECI_LINKS } from "@/lib/constants"
 import { ArrowLeft, IdCard, CheckCircle2, XCircle, HelpCircle } from "lucide-react"
 
 export function RegistrationCheck() {
@@ -78,7 +79,7 @@ export function RegistrationCheck() {
             <span>
               Not sure? You can verify your enrollment on the Voter Services Portal at{" "}
               <a
-                href="https://voters.eci.gov.in"
+                href={ECI_LINKS.votersPortal}
                 target="_blank"
                 rel="noreferrer noopener"
                 className="font-medium text-primary underline-offset-4 hover:underline"
