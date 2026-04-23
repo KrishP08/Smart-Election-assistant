@@ -43,7 +43,7 @@ RULES:
  * (15 RPM / 1,500 RPD), while 2.0 requires the project to be explicitly
  * opted into the newer tier and returns 429 with `limit: 0` otherwise.
  */
-export const GEMINI_MODEL = "gemini-1.5-flash"
+export const GEMINI_MODEL = "gemini-2.5-flash"
 
 /**
  * Map an upstream Gemini HTTP status to a user-visible error message and the
